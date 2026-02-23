@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reaktionsspel – 3 Färger</title>
+
+<style>
+:root {
+    --bg-color: #111;
+    --circle-gray: #444;
+    --circle-green: #4caf50;
+    --circle-red: #e53935;
+    --circle-yellow: #fdd835;
+    --text-color: #ffffff;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-color);
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--text-color);
+    overflow: hidden;
+}
+
+.container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+/* STARTSKÄRM */
+.start-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.start-screen button {
+    font-size: 1.5rem;
+    padding: 15px 30px;
+    border-radius: 10px;
+    border: none;
+}
+
+/* INFO */
+.header {
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.score {
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.message {
+    font-size: 1.2rem;
+}
+
+/* GRID */
+.grid-wrapper {
+    flex: 1;
+    display: flex;
+}
+
+.grid {
+    flex: 1;
+    display: grid;
+    gap: 4px;
+}
+
+.circle {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: none;
+    background-color: var(--circle-gray);
+}
+
+.circle.green { background-color: var(--circle-green); }
+.circle.red { background-color: var(--circle-red); }
+.circle.yellow { background-color: var(--circle-yellow); }
+
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="start-screen" id="startScreen">
+    <h1>Välj nivå</h1>
+    <button onclick="startGame(1)">Nivå 1 – Grön</button>
+    <button onclick="startGame(2)">Nivå 2 – Grön & Röd</button>
+    <button onclick="startGame(3)">Nivå 3 – Bonus Gul</button>
+</div>
+
+<div id="gameArea" style="display:none; flex:1; flex-direction:column;">
+    <div class="header">
+        <div class="score" id="scoreText">Poäng: 0</div>
+        <div class="message" id="messageText"></div>
+    </div>
+    <div class="grid-wrapper">
+        <div class="grid" id="gameGrid"></div>
+    </div>
+</div>
+
+</div>
+
+<script>
+const GAME_TIME = 20;
+const COLUMNS = 10;
+const ROWS = 6;
+
+let score = 0;
+let timeLeft = GAME_TIME;
+let timer = null;
+let level = 1;
+
+let activeGreen = -1;
+let activeRed = -1;
+let activeYellow = -1;
+
+const startScreen = document.getElementById("startScreen");
+const gameArea = document.getElementById("gameArea");
+const grid = document.getElementById("gameGrid");
+const scoreText = document.getElementById("scoreText");
+const messageText = document.getElementById("messageText");
+
+grid.style.gridTemplateColumns = `repeat(${COLUMNS}, 1fr)`;
+grid.style.gridTemplateRows = `repeat(${ROWS}, 1fr)`;
+
+/* Skapa cirklar */
+for (let i = 0; i < COLUMNS * ROWS; i++) {
+    const btn = document.createElement("button");
+    btn.classList.add("circle");
+    btn.dataset.index = i;
+    grid.appendChild(btn);
+}
+
+const circles = document.querySelectorAll(".circle");
+
+/* Slumpa nya mål */
+function setTargets() {
+    circles.forEach(c => c.classList.remove("green","red","yellow"));
+
+    activeGreen = Math.floor(Math.random() * circles.length);
+    circles[activeGreen].classList.add("green");
+
+    activeRed = -1;
+    activeYellow = -1;
+
+    if (level >= 2 && Math.random() < 0.4) {
+        do {
+            activeRed = Math.floor(Math.random() * circles.length);
+        } while (activeRed === activeGreen);
+        circles[activeRed].classList.add("red");
+    }
+
+    if (level === 3 && Math.random() < 0.3) {
+        do {
+            activeYellow = Math.floor(Math.random() * circles.length);
+        } while (
+            activeYellow === activeGreen ||
+            activeYellow === activeRed
+        );
+        circles[activeYellow].classList.add("yellow");
+    }
+}
+
+/* Starta spel */
+function startGame(selectedLevel) {
+    level = selectedLevel;
+    startScreen.style.display = "none";
+    gameArea.style.display = "flex";
+
+    score = 0;
+    timeLeft = GAME_TIME;
+
+    scoreText.textContent = "Poäng: 0";
+    messageText.textContent = "Tid: " + timeLeft + " s";
+
+    setTargets();
+
+    timer = setInterval(() => {
+        timeLeft--;
+        messageText.textContent = "Tid: " + timeLeft + " s";
+        if (timeLeft <= 0) endGame();
+    }, 1000);
+}
+
+/* Avsluta spel */
+function endGame() {
+    clearInterval(timer);
+    messageText.textContent = "Tiden är slut!";
+}
+
+/* Klickhantering */
+circles.forEach((circle, index) => {
+    circle.addEventListener("click", () => {
+
+        if (timeLeft <= 0) return;
+
+        if (index === activeGreen) score += 1;
+        if (index === activeRed) score -= 1;
+        if (index === activeYellow) score += 2;
+
+        scoreText.textContent = "Poäng: " + score;
+        setTargets();
+    });
+});
+</script>
+
+</body>
+</html>
